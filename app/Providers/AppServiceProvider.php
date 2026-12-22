@@ -8,7 +8,9 @@ use App\Bus\QueryBus;
 use App\Interfaces\CommandBusInterface;
 use App\Interfaces\QueryBusInterface;
 use App\Models\Furniture;
+use App\Repositories\Contracts\FavoriteRepositoryContract;
 use App\Repositories\Contracts\FurnitureRepositoryContract;
+use App\Repositories\FavoriteRepository;
 use App\Repositories\FurnitureRepository;
 use App\Search\ElasticsearchObserver;
 use Carbon\CarbonImmutable;
@@ -33,6 +35,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         $this->app->bind(FurnitureRepositoryContract::class, FurnitureRepository::class);
+        $this->app->bind(FavoriteRepositoryContract::class, FavoriteRepository::class);
 
         $this->app->bind(CommandBusInterface::class, CommandBus::class);
 

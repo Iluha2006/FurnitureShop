@@ -48,3 +48,55 @@ test('rejects adding the same furniture twice for one user', function () {
         'furniture_id' => $furniture->furniture_id,
     ]))->toThrow(QueryException::class);
 });
+
+test('an authenticated user can add furniture to favorites', function () {
+    $user = User::factory()->create();
+    $furniture = Furniture::factory()->create();
+
+    $this->actingAs($user)
+        ->post(route('account.favorites.store'), [
+            'furniture_id' => $furniture->furniture_id,
+        ])
+        ->assertRedirect();
+
+    $this->assertDatabaseHas('favorites', [
+        'user_id' => $user->id,
+        'furniture_id' => $furniture->furniture_id,
+    ]);
+});
+
+test('adding the same furniture twice keeps a single favorite', function () {
+    $user = User::factory()->create();
+    $furniture = Furniture::factory()->create();
+
+    $this->actingAs($user)->post(route('account.favorites.store'), [
+        'furniture_id' => $furniture->furniture_id,
+    ]);
+    $this->actingAs($user)->post(route('account.favorites.store'), [
+        'furniture_id' => $furniture->furniture_id,
+    ]);
+
+    expect(Favorite::count())->toBe(1);
+});
+
+test('rejects a furniture id that does not exist', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->post(route('account.favorites.store'), [
+            'furniture_id' => 999999,
+        ])
+        ->assertSessionHasErrors('furniture_id');
+
+    $this->assertDatabaseCount('favorites', 0);
+});
+
+test('guests cannot add furniture to favorites', function () {
+    $furniture = Furniture::factory()->create();
+
+    $this->post(route('account.favorites.store'), [
+        'furniture_id' => $furniture->furniture_id,
+    ])->assertRedirect(route('login'));
+
+    $this->assertDatabaseCount('favorites', 0);
+});
