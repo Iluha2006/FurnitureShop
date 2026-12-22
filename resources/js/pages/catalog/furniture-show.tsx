@@ -3,6 +3,7 @@ import { Head, Link } from '@inertiajs/react';
 import { catalog } from '@/routes';
 import { category as catalogCategory } from '@/routes/catalog';
 import CartAction from '@/components/cart-action';
+import FavoriteAction from '@/components/favorite-action';
 import FurnitureCard from '@/components/FurnitureCard';
 import { buildCharacteristics } from '@/lib/furniture-characteristics';
 import type {
@@ -194,6 +195,17 @@ export default function FurnitureShow({
                                 inCartClassName="furniture-show__cart--added"
                             />
                         ) : null}
+
+                        <FavoriteAction
+                            furnitureId={item.furniture_id}
+                            furnitureName={item.name}
+                            variant="button"
+                            className={
+                                item.quantity > 0
+                                    ? 'furniture-show__favorite'
+                                    : 'furniture-show__favorite furniture-show__favorite--solo'
+                            }
+                        />
 
                         <section className="furniture-show__specs">
                             <h2>Характеристики</h2>

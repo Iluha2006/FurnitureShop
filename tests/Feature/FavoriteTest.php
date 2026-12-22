@@ -4,6 +4,7 @@ use App\Models\Favorite;
 use App\Models\Furniture;
 use App\Models\User;
 use Illuminate\Database\QueryException;
+use Inertia\Testing\AssertableInertia as Assert;
 
 test('creates a favorite linking a user to furniture', function () {
     $user = User::factory()->create();
@@ -99,4 +100,62 @@ test('guests cannot add furniture to favorites', function () {
     ])->assertRedirect(route('login'));
 
     $this->assertDatabaseCount('favorites', 0);
+});
+
+test('favorites index renders the user favorite cards and shared favorite ids', function () {
+    $user = User::factory()->create();
+    $furniture = Furniture::factory()->create();
+    $otherFurniture = Furniture::factory()->create();
+
+    Favorite::factory()->create([
+        'user_id' => $user->id,
+        'furniture_id' => $furniture->furniture_id,
+    ]);
+    Favorite::factory()->create([
+        'furniture_id' => $otherFurniture->furniture_id,
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('account.favorites'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('account/favorites')
+            ->has('favorites', 1)
+            ->where('favorites.0.furniture.furniture_id', $furniture->furniture_id)
+            ->where('favoriteIds', [$furniture->furniture_id]),
+        );
+});
+
+test('an authenticated user can remove furniture from favorites', function () {
+    $user = User::factory()->create();
+    $furniture = Furniture::factory()->create();
+
+    Favorite::factory()->create([
+        'user_id' => $user->id,
+        'furniture_id' => $furniture->furniture_id,
+    ]);
+
+    $this->actingAs($user)
+        ->delete(route('account.favorites.destroy', $furniture->furniture_id))
+        ->assertRedirect();
+
+    $this->assertDatabaseCount('favorites', 0);
+});
+
+test('guests cannot remove furniture from favorites', function () {
+    $user = User::factory()->create();
+    $furniture = Furniture::factory()->create();
+
+    Favorite::factory()->create([
+        'user_id' => $user->id,
+        'furniture_id' => $furniture->furniture_id,
+    ]);
+
+    $this->delete(route('account.favorites.destroy', $furniture->furniture_id))
+        ->assertRedirect(route('login'));
+
+    $this->assertDatabaseHas('favorites', [
+        'user_id' => $user->id,
+        'furniture_id' => $furniture->furniture_id,
+    ]);
 });

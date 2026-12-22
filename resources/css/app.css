@@ -735,11 +735,63 @@ button {
     box-shadow: var(--shadow-hover);
 }
 
+.card__media {
+    position: relative;
+}
+
 .card__image {
     position: relative;
     height: 180px;
     overflow: hidden;
     background: var(--bg-alt);
+}
+
+.favorite-action {
+    display: inline-grid;
+    place-items: center;
+    gap: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition:
+        color 0.18s ease,
+        background 0.18s ease,
+        border-color 0.18s ease,
+        transform 0.15s ease;
+}
+
+.favorite-action:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.favorite-action:hover:not(:disabled) {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+.favorite-action--active {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.card__favorite {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 1;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.94);
+}
+
+.favorite-action--button {
+    padding: 14px 24px;
+    font-size: 15px;
+    border-radius: var(--radius);
 }
 
 .card__image img {
@@ -1609,6 +1661,15 @@ button {
 
 .furniture-show__stock--out {
     background: var(--text-muted);
+}
+
+.furniture-show__favorite {
+    margin-top: 20px;
+    margin-left: 12px;
+}
+
+.furniture-show__favorite--solo {
+    margin-left: 0;
 }
 
 .furniture-show__cart {

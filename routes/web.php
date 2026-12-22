@@ -50,6 +50,7 @@ Route::middleware(['auth'])->prefix('account')->name('account.')->group(function
     Route::get('orders', [OrderController::class, 'index'])->name('orders');
     Route::get('favorites', [FavoriteController::class, 'index'])->name('favorites');
     Route::post('favorites', [FavoriteController::class, 'store'])->name('favorites.store');
+    Route::delete('favorites/{furniture}', [FavoriteController::class, 'destroy'])->name('favorites.destroy');
 });
 
 Route::middleware(['auth'])->prefix('checkout')->name('checkout.')->group(function () {

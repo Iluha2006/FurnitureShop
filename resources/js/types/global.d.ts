@@ -16,6 +16,7 @@ declare module '@inertiajs/core' {
             sidebarOpen: boolean;
             cartCount: number;
             cartQuantities: CartQuantities;
+            favoriteIds: number[];
             currentTeam: Team | null;
             teams: Team[];
             [key: string]: unknown;

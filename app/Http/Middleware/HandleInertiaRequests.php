@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Interfaces\QueryBusInterface;
 use App\Models\User;
 use App\Queries\GetCartQuantitiesQuery;
+use App\Queries\GetFavoriteIdsQuery;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -22,6 +23,11 @@ class HandleInertiaRequests extends Middleware
      * @var array<string, int>|null
      */
     private ?array $cartQuantities = null;
+
+    /**
+     * @var array<int, int>|null
+     */
+    private ?array $favoriteIds = null;
 
     /**
      * The root template that's loaded on the first page visit.
@@ -62,6 +68,7 @@ class HandleInertiaRequests extends Middleware
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'cartQuantities' => fn (): array => $this->cartQuantities($user),
             'cartCount' => fn (): int => array_sum($this->cartQuantities($user)),
+            'favoriteIds' => fn (): array => $this->favoriteIds($user),
             'currentTeam' => fn () => $user?->currentTeam ? $user->toUserTeam($user->currentTeam) : null,
             'teams' => fn () => $user?->toUserTeams(includeCurrent: true) ?? [],
         ];
@@ -83,5 +90,21 @@ class HandleInertiaRequests extends Middleware
         return $this->cartQuantities = $user === null
             ? []
             : $this->queryBus->ask(new GetCartQuantitiesQuery($user->id));
+    }
+
+    /**
+     * Furniture ids marked as favorite by the visitor.
+     *
+     * @return array<int, int>
+     */
+    private function favoriteIds(?User $user): array
+    {
+        if ($this->favoriteIds !== null) {
+            return $this->favoriteIds;
+        }
+
+        return $this->favoriteIds = $user === null
+            ? []
+            : $this->queryBus->ask(new GetFavoriteIdsQuery($user->id));
     }
 }
