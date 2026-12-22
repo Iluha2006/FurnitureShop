@@ -11,6 +11,7 @@ services:
 
         volumes:
             - ./:/var/www/html
+            - ./docker/php/php-fpm.d/zz-monitoring.conf:/usr/local/etc/php-fpm.d/zz-monitoring.conf:ro
         depends_on:
             db:
                 condition: service_healthy
@@ -21,6 +22,31 @@ services:
             - 'host.docker.internal:host-gateway'
         networks:
             - archiweb
+
+    queue:
+        extends:
+            file: docker-compose.yml
+            service: app
+        entrypoint: ['php', 'artisan']
+        command: ['queue:work', '--tries=3', '--timeout=90', '--sleep=1']
+        stop_grace_period: 30s
+
+    scheduler:
+        extends:
+            file: docker-compose.yml
+            service: app
+        entrypoint: ['php', 'artisan']
+        command: ['schedule:work']
+
+    pulse-check:
+        extends:
+            file: docker-compose.yml
+            service: app
+        entrypoint: ['php', 'artisan']
+        command: ['pulse:check']
+        environment:
+            PULSE_SERVER_NAME: app
+            PULSE_SERVER_DIRECTORIES: /var/www/html
 
     webserver:
         build:
@@ -89,9 +115,7 @@ services:
     redis:
         image: redis:7-alpine
         restart: unless-stopped
-        # Local dev cache: no password, matching REDIS_PASSWORD=null in .env
-        # (Laravel casts the "null" literal to no-auth, so requirepass "null"
-        # would always break the connection).
+       
         command:
             - sh
             - -c

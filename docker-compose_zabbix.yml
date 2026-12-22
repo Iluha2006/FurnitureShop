@@ -1,0 +1,108 @@
+name: archiweb-zabbix
+
+services:
+    zabbix-db:
+        image: postgres:17-alpine
+        container_name: zabbix-db
+        restart: unless-stopped
+        environment:
+            POSTGRES_USER: ${ZBX_DB_USER:-zabbix}
+            POSTGRES_PASSWORD: ${ZBX_DB_PASSWORD:?set ZBX_DB_PASSWORD in .env}
+            POSTGRES_DB: ${ZBX_DB_NAME:-zabbix}
+        volumes:
+            - zabbix-pgdata:/var/lib/postgresql/data
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+            interval: 10s
+            timeout: 5s
+            retries: 10
+            start_period: 10s
+        networks:
+            - zabbix
+
+    zabbix-server:
+        image: zabbix/zabbix-server-pgsql:alpine-7.0-latest
+        container_name: zabbix-server
+        restart: unless-stopped
+        environment:
+            DB_SERVER_HOST: zabbix-db
+            POSTGRES_USER: ${ZBX_DB_USER:-zabbix}
+            POSTGRES_PASSWORD: ${ZBX_DB_PASSWORD:?set ZBX_DB_PASSWORD in .env}
+            POSTGRES_DB: ${ZBX_DB_NAME:-zabbix}
+            ZBX_CACHESIZE: 256M
+        ports:
+            - '127.0.0.1:10051:10051'
+        volumes:
+            - zabbix-server-data:/var/lib/zabbix
+        depends_on:
+            zabbix-db:
+                condition: service_healthy
+        healthcheck:
+            test: ['CMD-SHELL', 'zabbix_server -R config_cache_reload > /dev/null 2>&1 || exit 1']
+            interval: 30s
+            timeout: 10s
+            retries: 5
+            start_period: 30s
+        networks:
+            - zabbix
+            - archiweb
+
+    zabbix-web:
+        image: zabbix/zabbix-web-nginx-pgsql:alpine-7.0-latest
+        container_name: zabbix-web
+        restart: unless-stopped
+        environment:
+            DB_SERVER_HOST: zabbix-db
+            POSTGRES_USER: ${ZBX_DB_USER:-zabbix}
+            POSTGRES_PASSWORD: ${ZBX_DB_PASSWORD:?set ZBX_DB_PASSWORD in .env}
+            POSTGRES_DB: ${ZBX_DB_NAME:-zabbix}
+            ZBX_SERVER_HOST: zabbix-server
+            PHP_TZ: ${PHP_TZ:-Europe/Moscow}
+        ports:
+            - '127.0.0.1:8081:8080'
+        depends_on:
+            zabbix-db:
+                condition: service_healthy
+            zabbix-server:
+                condition: service_started
+        networks:
+            - zabbix
+            - archiweb
+
+    zabbix-agent:
+        image: zabbix/zabbix-agent2:alpine-7.0-latest
+        container_name: zabbix-agent2
+        restart: unless-stopped
+        user: root
+        group_add:
+            - '0'
+        environment:
+            ZBX_HOSTNAME: ${ZBX_AGENT_HOSTNAME:-docker-host}
+            ZBX_SERVER_HOST: zabbix-server
+            ZBX_PASSIVE_ALLOW: 'true'
+            ZBX_ACTIVE_ALLOW: 'true'
+            HOST_PROC: /rootfs/proc
+            HOST_SYS: /rootfs/sys
+            HOST_ETC: /rootfs/etc
+        volumes:
+            - /:/rootfs:ro
+            - /var/run/docker.sock:/var/run/docker.sock
+        depends_on:
+            zabbix-server:
+                condition: service_started
+        networks:
+            - zabbix
+            - archiweb
+
+volumes:
+    zabbix-pgdata:
+    zabbix-server-data:
+
+networks:
+    zabbix:
+        driver: bridge
+    archiweb:
+        external: true
+        # Имя сети основного compose-проекта FurnitureShop/docker-compose.yml.
+        # Проверьте фактическое имя: docker network ls | grep archiweb
+        name: ${ARCHIWEB_NETWORK_NAME:-furnitureshop_archiweb}
